@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tiga Game Buat Kamu</title>
+<meta name="claude:search" content="Tiga game mini santai bertema putih dengan animasi: kartu pasangan, tebak-tebakan receh, dan pecah balon berisi pujian. Dimainkan di HP.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);background:#fff}
+body{margin:0;background:#fff;color:#2b2350;font:1.05rem 'Fredoka',system-ui,sans-serif;text-align:center;overflow-x:hidden}
+main{max-width:360px;margin:auto;padding:22px 16px;position:relative}
+h1{margin:0 0 16px;font-size:1.9rem}
+button{font:700 1rem 'Fredoka',system-ui,sans-serif;border:0;border-radius:16px;padding:12px 16px;background:#fff;color:#2b2350;box-shadow:0 0 0 1.5px #ece9f7,0 5px 0 #ece9f7;cursor:pointer;transition:transform .15s,box-shadow .15s}
+button:active{transform:translateY(4px);box-shadow:0 0 0 1.5px #ece9f7,0 1px 0 #ece9f7}
+button:focus-visible{outline:3px solid #6c5ce7}
+[aria-pressed=true],.utama{background:#ff5c8a;color:#fff;box-shadow:0 5px 0 #d93a68}
+nav{display:flex;gap:8px;justify-content:center;margin-bottom:22px}
+#isi{animation:masuk .45s cubic-bezier(.2,1.4,.4,1)}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;perspective:700px}
+.k{height:82px;padding:0;background:none;box-shadow:none;position:relative;transform-style:preserve-3d;transition:transform .45s;animation:muncul .4s backwards}
+.k:active{box-shadow:none;transform:scale(.95)}
+.k span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-size:2.2rem}
+.k .d{background:linear-gradient(140deg,#8b7cf6,#ff7ea3);color:#fff}
+.k .b{background:#fff;box-shadow:inset 0 0 0 3px #ffd0de;transform:rotateY(180deg)}
+.k.on{transform:rotateY(180deg)}
+.k.ok .b{background:#eafff3;box-shadow:inset 0 0 0 3px #5ed39b}
+.opsi{display:grid;gap:14px}.opsi button{animation:masuk .4s backwards}
+.benar{background:#d7fbe8}.salah{background:#ffe3e3;animation:goyang .4s!important}
+.besar{font-size:1.4rem;font-weight:700;min-height:3em}
+#balon{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 12px;justify-items:center;margin-top:16px}
+#balon button{width:74px;height:90px;border-radius:50%;box-shadow:inset -10px -12px 0 #0000001a;animation:apung 2s ease-in-out infinite alternate}
+#balon button:disabled{animation:pecah .35s forwards}
+@keyframes apung{to{translate:0 -12px}}
+@keyframes pecah{to{scale:1.6;opacity:0}}
+.c{position:fixed;top:-20px;width:9px;height:14px;border-radius:3px;pointer-events:none;animation:jatuh 2s ease-in forwards}
+@keyframes masuk{from{opacity:0;transform:translateY(24px) scale(.95)}}
+@keyframes muncul{from{opacity:0;scale:.3}}
+@keyframes goyang{25%{translate:-8px}75%{translate:8px}}
+@keyframes jatuh{to{transform:translateY(105vh) rotate(600deg)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style></head><body><main>
+<h1>Tiga game buat kamu</h1>
+<nav><button onclick="pasangan()">Pasangan</button><button onclick="tebak()">Tebakan</button><button onclick="balon()">Balon</button></nav>
+<div id="isi"></div>
+</main>
+<script>
+const isi=document.getElementById('isi'),$=id=>document.getElementById(id);
+let sesi=0;
+function tab(i){sesi++;document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i==j))}
+function layar(h){isi.innerHTML=h;isi.style.animation='none';isi.offsetWidth;isi.style.animation=''}
+function pesta(){for(let i=0;i<60;i++){const c=document.createElement('div');c.className='c';c.style.cssText=`left:${Math.random()*100}%;background:hsl(${Math.random()*360} 85% 65%);animation-delay:${Math.random()*.6}s`;document.body.appendChild(c);setTimeout(()=>c.remove(),2800)}}
+function pasangan(){
+ tab(0);let buka=[],cocok=0,langkah=0;
+ layar('<p id="info">Cari semua pasangannya.</p><div id="grid"></div>');
+ const info=$('info'),e=['🍓','🍦','🌻','🐱','🎧','🍜'];
+ [...e,...e].sort(()=>Math.random()-.5).forEach((x,i)=>{
+  const b=document.createElement('button');b.className='k';b.setAttribute('aria-label','Kartu '+(i+1));b.style.animationDelay=i*40+'ms';
+  b.innerHTML=`<span class="d">♥</span><span class="b">${x}</span>`;$('grid').appendChild(b);
+  b.onclick=()=>{
+   if(buka.length==2||b.classList.contains('on'))return;b.classList.add('on');buka.push([b,x]);
+   if(buka.length<2)return;langkah++;
+   if(buka[0][1]==x){buka.forEach(p=>p[0].classList.add('ok'));buka=[];if(++cocok==6){info.textContent=`Beres dalam ${langkah} langkah. Keren, kamu!`;pesta()}}
+   else setTimeout(()=>{buka.forEach(p=>p[0].classList.remove('on'));buka=[]},800)
+  }
+ })
+}
+const soal=[
+ ['Ikan apa yang suka berhenti?',['Ikan pause','Ikan lele','Ikan hiu'],0],
+ ['Sayur apa yang pintar nyanyi?',['Bayam','Kolplay','Wortel'],1],
+ ['Hewan apa yang paling hening?',['Kucing','Ayam','Semut, soalnya semute'],2],
+ ['Siapa yang bikin harimu lebih seru?',['Aku','Aku dong','Jelas aku'],-1]];
+function tebak(n=0,skor=0){
+ tab(1);
+ if(n==soal.length){layar(`<p class="besar">Skor kamu ${skor} dari ${n}.<br>Hadiahnya: boleh chat aku kapan aja.</p><button onclick="tebak()">Ulangi</button>`);pesta();return}
+ const [q,o,k]=soal[n];layar(`<p class="besar">${q}</p><div class="opsi"></div>`);
+ o.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.style.animationDelay=i*90+'ms';isi.lastChild.appendChild(b);
+  b.onclick=()=>{const benar=k<0||i==k;b.className=benar?'benar':'salah';isi.lastChild.style.pointerEvents='none';const s=sesi;setTimeout(()=>{if(s==sesi)tebak(n+1,skor+benar)},800)}})
+}
+function balon(){
+ tab(2);
+ const pesan=['Senyum kamu nular.','Kamu enak diajak ngobrol.','Ketawa kamu seru.','Kamu lebih hebat dari yang kamu kira.','Hari ini semoga baik ke kamu.','Makasih sudah jadi teman yang asik.','Selera kamu keren.','Kapan-kapan jajan bareng, yuk?','Jangan lupa istirahat ya.'];
+ layar('<p class="besar" id="hasil">Pecahkan balonnya, ada pesan di dalamnya.</p><div id="balon"></div>');
+ let sisa=pesan.length;
+ pesan.forEach((p,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Balon '+(i+1));b.style.background=`hsl(${i*40} 85% 72%)`;b.style.animationDelay=-i*.3+'s';$('balon').appendChild(b);
+  b.onclick=()=>{$('hasil').textContent=p;b.disabled=true;if(!--sisa)pesta()}})
+}
+pasangan();
+</script></body></html>

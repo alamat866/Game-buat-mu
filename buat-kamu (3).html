@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buat kamu 🐼</title>
+<style>
+body{margin:0;background:#f5f3ee;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh}
+.card{background:#fff;padding:35px 25px;border-radius:20px;text-align:center;width:min(280px,75vw);box-shadow:0 8px 30px #00000010}
+.panda{font-size:75px;animation:wave 2s infinite ease-in-out}
+@keyframes wave{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+h2{color:#555}
+p{color:#777;line-height:1.6}
+button{background:#555;color:#fff;border:0;padding:12px 22px;border-radius:25px;cursor:pointer;font-size:15px}
+#message{display:none;margin-top:20px;animation:fade 1s}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.panda,#message{animation:none}}
+.page{display:none;animation:fade .6s}.page.on{display:block}details{background:#f5f3ee;border-radius:12px;padding:12px;margin:8px 0;text-align:left;color:#555;line-height:1.5;cursor:pointer}details b{display:block;margin-top:6px}@media (prefers-reduced-motion:reduce){.page{animation:none}}
+
+.page{animation:none}.page.on>*{animation:var(--in) .6s both}
+.page.on>:nth-child(2){animation-delay:.12s}.page.on>:nth-child(3){animation-delay:.24s}.page.on>:nth-child(4){animation-delay:.36s}.page.on>:nth-child(n+5){animation-delay:.48s}
+.page.on::before,.page.on::after{position:fixed;bottom:-50px;left:8%;font-size:30px;pointer-events:none;animation:terbang 4s linear infinite}
+.page.on::after{left:84%;animation-delay:2s}
+@keyframes terbang{from{transform:translateY(0);opacity:1}to{transform:translateY(-110vh) rotate(40deg);opacity:0}}
+@keyframes naik{from{opacity:0;transform:translateY(20px)}}
+@keyframes kiri{from{opacity:0;transform:translateX(-30px)}}
+@keyframes kanan{from{opacity:0;transform:translateX(30px)}}
+@keyframes zoom{from{opacity:0;transform:scale(.7)}}
+@keyframes spin{0%,60%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@keyframes jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@keyframes swing{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+@keyframes flip{0%,50%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+.page:nth-of-type(2){--in:naik}.page:nth-of-type(2).on::before,.page:nth-of-type(2).on::after{content:"✨"}.card:has(.page:nth-of-type(2).on) .panda{animation-name:wave}
+.page:nth-of-type(3){--in:kiri}.page:nth-of-type(3).on::before,.page:nth-of-type(3).on::after{content:"❓"}.card:has(.page:nth-of-type(3).on) .panda{animation-name:spin}
+.page:nth-of-type(4){--in:zoom}.page:nth-of-type(4).on::before,.page:nth-of-type(4).on::after{content:"💌"}.card:has(.page:nth-of-type(4).on) .panda{animation-name:beat}
+.page:nth-of-type(5){--in:kanan}.page:nth-of-type(5).on::before,.page:nth-of-type(5).on::after{content:"😜"}.card:has(.page:nth-of-type(5).on) .panda{animation-name:jump}
+.page:nth-of-type(6){--in:naik}.page:nth-of-type(6).on::before,.page:nth-of-type(6).on::after{content:"🧐"}.card:has(.page:nth-of-type(6).on) .panda{animation-name:shake}
+.page:nth-of-type(7){--in:zoom}.page:nth-of-type(7).on::before,.page:nth-of-type(7).on::after{content:"💕"}.card:has(.page:nth-of-type(7).on) .panda{animation-name:swing}
+.page:nth-of-type(8){--in:kiri}.page:nth-of-type(8).on::before,.page:nth-of-type(8).on::after{content:"🔥"}.card:has(.page:nth-of-type(8).on) .panda{animation-name:flip}
+.page:nth-of-type(9){--in:zoom}.page:nth-of-type(9).on::before,.page:nth-of-type(9).on::after{content:"🎉"}.card:has(.page:nth-of-type(9).on) .panda{animation-name:beat}
+@media (prefers-reduced-motion:reduce){.panda,.page.on>*{animation:none!important}.page.on::before,.page.on::after{display:none}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="panda">🐼</div>
+  <div class="page on">
+    <h2>Hai, kamu!</h2>
+    <p>Ada sedikit sesuatu buat kamu.</p>
+    <p>Semoga hari kamu menyenangkan.</p>
+    <p>Jangan lupa istirahat dan jaga kesehatan :)</p>
+    <button onclick="var p=this.parentNode;p.classList.remove('on');p.nextElementSibling.classList.add('on');scrollTo(0,0)">Mau lanjut?</button>
+  </div>
+  <div class="page">
+    <h2>Tebak-tebakan dulu 🤔</h2>
+    <details><summary>Buah apa yang paling kaya?</summary><b>Srikaya 🤑</b></details>
+    <details><summary>Sayur apa yang jago nyanyi?</summary><b>Kolplay 🎤</b></details>
+    <details><summary>Kenapa zombie kalau nyerang rame-rame?</summary><b>Kalau sendirian namanya zomblo 🧟</b></details>
+    <details><summary>Pintu apa yang didorong-dorong nggak kebuka?</summary><b>Pintu yang tulisannya "TARIK" 🚪</b></details>
+    <p>Ketuk pertanyaannya buat lihat jawaban.</p>
+    <button onclick="var p=this.parentNode;p.classList.remove('on');p.nextElementSibling.classList.add('on');scrollTo(0,0)">Mau lanjut?</button>
+  </div>
+  <div class="page">
+    <h2>Kata-kata buat kamu 💌</h2>
+    <p>Nggak apa-apa jalannya pelan, yang penting kamu nggak berhenti.</p>
+    <p>Capek boleh, istirahat dulu, nanti lanjut lagi.</p>
+    <p>Nggak semua hari harus hebat. Bisa melewatinya aja udah keren.</p>
+    <p>Kalau ada yang belum berhasil, mungkin cuma belum waktunya. Coba lagi pelan-pelan.</p>
+    <button onclick="var p=this.parentNode;p.classList.remove('on');p.nextElementSibling.classList.add('on');scrollTo(0,0)">Mau lanjut?</button>
+  </div>
+  <div class="page">
+    <h2>Iseng dikit 😜</h2>
+    <p>Cek dulu, kamu udah senyum belum? Belum? Yaudah aku tungguin 👀</p>
+    <p>Info penting: kamu lucu. Sekian, terima kasih.</p>
+    <p>Kalau kamu baca ini, berarti kamu berhutang satu cerita ke aku.</p>
+    <p>Jangan serius-serius amat, nanti dikira lagi ujian.</p>
+    <p>Selamat! Kamu memenangkan hadiah berupa… ucapan selamat ini 🎉</p>
+    <button onclick="var p=this.parentNode;p.classList.remove('on');p.nextElementSibling.classList.add('on');scrollTo(0,0)">Mau lanjut?</button>
+  </div>
+  <div class="page">
+    <h2>Tebakan lagi 🧐</h2>
+    <details><summary>Ikan apa yang suka berhenti?</summary><b>Ikan pause ⏸️</b></details>
+    <details><summary>Hewan apa yang paling hening?</summary><b>Semut, soalnya kalau rame jadi semutan 🐜</b></details>
+    <details><summary>Kenapa superman bajunya huruf S?</summary><b>Kalau XL kegedean 🦸</b></details>
+    <details><summary>Apa bedanya kamu sama jam dinding?</summary><b>Jam dinding muter terus, kalau kamu muter-muter di pikiranku 🤭</b></details>
+    <p>Ketuk pertanyaannya buat lihat jawaban.</p>
+    <button onclick="var p=this.parentNode;p.classList.remove('on');p.nextElementSibling.classList.add('on');scrollTo(0,0)">Mau lanjut?</button>
+  </div>
+  <div class="page">
+    <h2>Gombal santai 😄</h2>
+    <p>Kamu itu kayak hari libur, ditungguin dan bikin senang.</p>
+    <p>Kalau senyum kamu dijual, aku antre. Tapi minta diskon temen ya.</p>
+    <p>Tenang, ini cuma iseng. Nggak usah dipikirin, senyumin aja 😌</p>
+    <button onclick="var p=this.parentNode;p.classList.remove('on');p.nextElementSibling.classList.add('on');scrollTo(0,0)">Mau lanjut?</button>
+  </div>
+  <div class="page">
+    <h2>Ronde terakhir 🔥</h2>
+    <details><summary>Hewan apa yang bersaudara?</summary><b>Katak beradik 🐸</b></details>
+    <details><summary>Gajah apa yang belalainya pendek?</summary><b>Gajah pesek 🐘</b></details>
+    <details><summary>Kenapa ayam kalau berkokok matanya merem?</summary><b>Soalnya udah hafal teksnya 🐓</b></details>
+    <details><summary>Kota apa yang banyak bapak-bapaknya?</summary><b>Purwo-daddy 👨</b></details>
+    <p>Ketuk pertanyaannya buat lihat jawaban.</p>
+    <button onclick="var p=this.parentNode;p.classList.remove('on');p.nextElementSibling.classList.add('on');scrollTo(0,0)">Mau lanjut?</button>
+  </div>
+  <div class="page">
+    <h2>Terakhir nih 🤗</h2>
+    <p>Jangan terlalu keras sama diri sendiri. Kamu juga butuh disayang sama kamu.</p>
+    <p>Makan yang enak, minum yang cukup, tidur jangan kemalaman.</p>
+    <p>Makasih udah jadi temen yang seru. Jangan lupa senyum hari ini :)</p>
+    <p>Kalau butuh temen cerita, bilang aja. Semoga harimu indah!</p>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Petualangan Koin 3D</title>
+<meta name="claude:search" content="Game platformer 3D. Pemain berlari dan melompat di tiga level, mengumpulkan koin, menginjak musuh, dan menghindari duri serta jurang. Ada joystick sentuh, skor, dan musik.">
+<style>
+:root{color-scheme:light dark;--bg:#1d2b53;--fg:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10182f}}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0}
+button{font:700 24px system-ui;color:var(--fg);border:2px solid #fff8;touch-action:none}
+#z{position:fixed;left:0;bottom:0;width:60%;height:75%}
+#a,#b{position:fixed;border-radius:50%;pointer-events:none;background:#0004}
+#a{width:110px;height:110px;border:2px solid #fff8;left:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+#b{width:48px;height:48px;background:#fffc;left:57px;bottom:calc(57px + env(safe-area-inset-bottom,0px))}
+#j{position:fixed;right:22px;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:92px;height:92px;border-radius:50%;background:#ff6b4ac0}
+#h{position:fixed;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:#0007;font-weight:700}
+#m{position:fixed;right:10px;top:calc(48px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:50%;background:#0005;font-size:20px}
+#o{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;background:#0d1330d9}
+h1{margin:0;color:#ffcf33}p{margin:0;line-height:1.5}
+#go{border-radius:14px;padding:14px 36px;background:#ff6b4a}
+</style></head><body>
+<div id="h"></div><div id="z"></div><div id="a"></div><div id="b"></div><button id="j">▲</button><button id="m">♪</button>
+<div id="o"><h1 id="t">Petualangan Koin 3D</h1><p id="d">Geser di sisi kiri untuk bergerak, tombol kanan untuk lompat.<br>Injak musuh, hindari duri dan jurang, capai bendera.</p><button id="go">Mulai main</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+// gaps [x,panjang], plat [x,posisi samping], spikes [x,samping], foes x, movers = indeks gap bergerak
+const L=[
+{n:'Padang Pagi',len:70,sky:0x8fd8ff,top:0x4caf3d,gaps:[[18,2],[35,3],[52,2]],plat:[[10,-1.5],[25,1.5],[45,0],[59,-1]],spikes:[[31,-1.5],[31,0],[48,1],[48,2]],foes:[14,27,42,57,64],movers:[]},
+{n:'Gurun Senja',len:85,sky:0xffb17a,top:0xf2b84b,gaps:[[14,3],[28,5],[47,3],[62,5]],plat:[[9,1.5],[21,-1.5],[40,0],[55,1.5],[73,-1]],spikes:[[22,0],[22,1],[37,-2],[37,-1],[57,-2],[70,0],[70,1],[76,-1]],foes:[11,25,35,43,53,69,79],movers:[1,3]},
+{n:'Gua Malam',len:100,sky:0x231f52,top:0x8a7cff,gaps:[[12,3],[24,5],[38,3],[49,6],[66,3],[78,5]],plat:[[8,0],[19,-1.5],[33,1.5],[45,0],[60,-1],[73,1],[88,0]],spikes:[[21,0],[32,-2],[32,-1],[44,1],[57,-1],[57,0],[71,2],[85,-1],[85,0],[93,1]],foes:[9,19,31,42,58,62,75,87,91],movers:[1,3,5]}];
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xffffff,0x445566,.9));
+const sun=new THREE.DirectionalLight(0xffffff,.6);sun.position.set(4,10,6);scene.add(sun);
+function size(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?75:58;cam.updateProjectionMatrix()}
+onresize=size;size();
+const mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+const gBox=new THREE.BoxGeometry(1,1,1),gBall=new THREE.SphereGeometry(.5,16,12),gCoin=new THREE.CylinderGeometry(.3,.3,.08,16).rotateX(Math.PI/2),gSpike=new THREE.ConeGeometry(.17,.6,8);
+function mesh(geo,c,par,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);par.add(m);return m}
+const hero=new THREE.Group();
+mesh(gBox,0x2f6bff,hero,0,.55,0,.6,.6,.45);mesh(gBall,0xffcc99,hero,0,1.1,0,.6,.6,.6);mesh(gBox,0xff4a3d,hero,0,1.38,0,.64,.18,.64);mesh(gBox,0xff4a3d,hero,0,1.32,-.4,.45,.07,.3);
+const legs=[-.17,.17].map(x=>mesh(gBox,0x222233,hero,x,.13,0,.22,.26,.28));
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(.38,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35}));
+let world,plats,coins,foes,movers,p,lv=0,score=0,lives=3,state='menu',time=0,buf=0,coy=0,jx=0,jy=0;
+// koordinat: x = maju, s = samping, y = tinggi. Di layar: (s, y, -x)
+function slab(x,len,s,w,y,h,c){const g=new THREE.Group();world.add(g);mesh(gBox,0x7a4b32,g,0,-h/2-.1,0,w,h-.2,len);mesh(gBox,c,g,0,-.1,0,w+.1,.2,len+.02);g.position.set(s,y,-(x+len/2));return{x,len,s,w,y,g,dx:0}}
+function spawn(){p={x:1.5,s:0,y:0,vy:0,safe:1.5,on:null}}
+function load(){const l=L[lv];if(world)scene.remove(world);world=new THREE.Group();scene.add(world,hero,shadow);
+scene.background=new THREE.Color(l.sky);scene.fog=new THREE.Fog(l.sky,20,55);
+plats=[];movers=[];coins=[];let start=-3;
+const ground=(a,b)=>{const q=slab(a,b-a,0,6,0,3,l.top);q.gr=1;plats.push(q)};
+const coin=(x,s,y)=>coins.push({x,s,y,m:mesh(gCoin,0xffcf33,world,s,y,-x)});
+l.gaps.forEach(([a,w],i)=>{ground(start,a);start=a+w;for(let k=0;k<3;k++)coin(a+w*(k+.5)/3,0,k==1?2:1.5);
+if(l.movers.includes(i)){const q=slab(a,2,0,2.4,0,.4,0xffcf33);q.b=a;q.r=w-2;movers.push(q)}});
+ground(start,l.len+4);
+for(const[x,s]of l.plat){plats.push(slab(x,3,s,2.6,1.6,.4,l.top));for(let k=0;k<3;k++)coin(x+.5+k,s,2.2)}
+for(let x=4;x<l.len-4;x+=5)if(!l.gaps.some(([a,w])=>x>a-1&&x<a+w+1)&&!l.spikes.some(k=>k[0]==x))coin(x,Math.sin(x)*2,.6);
+for(const[x,s]of l.spikes)for(const d of[-.25,.25])mesh(gSpike,0xe8ecf5,world,s+d,.3,-x);
+foes=l.foes.map((x,i)=>{const g=new THREE.Group();world.add(g);mesh(gBall,0x9b3fb5,g,0,.4,0,.85,.8,.85);for(const e of[-.17,.17]){mesh(gBall,0xffffff,g,e,.52,.35,.22,.22,.22);mesh(gBall,0,g,e,.52,.45,.1,.1,.1)}return{x,s:i%2?2:-2,v:(i%2?-1:1)*(1.5+lv*.4),g}});
+mesh(gBox,0xffffff,world,0,2,-l.len,.14,4,.14);mesh(gBox,0xff4a5e,world,.65,3.5,-l.len,1.2,.8,.08);
+for(let x=0;x<l.len;x+=6)for(const s of[-7,7])mesh(gSpike,l.top,world,s+Math.sin(x)*1.5,-1,-x,9,7,9);
+spawn();hud()}
+const hud=()=>$('h').textContent='Skor '+score+'   ♥ '+lives+'   Level '+(lv+1)+': '+L[lv].n;
+const over=q=>p.x+.25>q.x&&p.x-.25<q.x+q.len&&Math.abs(p.s-q.s)<q.w/2+.2;
+function show(t,d,b){$('t').textContent=t;$('d').textContent=d;$('go').textContent=b;$('o').style.display='flex'}
+function die(){sfx(110,.3);lives--;hud();if(lives<=0){state='over';show('Game over','Skor akhir: '+score,'Main lagi')}else spawn()}
+function step(dt){time+=dt;
+for(const m of movers){const x=m.b+m.r*(.5-.5*Math.cos(time*1.3));m.dx=x-m.x;m.x=x;m.g.position.z=-(x+1)}
+if(p.on)p.x+=p.on.dx;
+const ox=p.x,oy=p.y;p.x=Math.max(-2,p.x+jy*5.5*dt);p.s=Math.max(-2.75,Math.min(2.75,p.s+jx*5*dt));
+coy=p.on?.1:coy-dt;buf-=dt;if(buf>0&&coy>0){p.vy=9.5;buf=coy=0;sfx(440,.12)}
+p.vy=Math.max(p.vy-22*dt,-14);p.y+=p.vy*dt;p.on=null;p.safe-=dt;
+for(const q of[...plats,...movers]){if(!over(q))continue;
+if(p.vy<=0&&oy>=q.y-.08&&p.y<=q.y){p.y=q.y;p.vy=0;p.on=q}else if(q.gr&&p.y<q.y-.08)p.x=ox}
+for(const c of coins)if(!c.got&&Math.abs(p.x-c.x)<.6&&Math.abs(p.s-c.s)<.6&&Math.abs(p.y+.6-c.y)<.9){c.got=1;c.m.visible=false;score+=10;sfx(988,.08);hud()}
+for(const f of foes){if(f.dead)continue;f.s+=f.v*dt;if(Math.abs(f.s)>2.4){f.s=Math.sign(f.s)*2.4;f.v*=-1}
+if(Math.hypot(p.x-f.x,p.s-f.s)<.7&&p.y<.8){if(p.vy<0&&oy>.45){f.dead=1;f.g.visible=false;p.vy=7;score+=50;sfx(220,.15);hud()}else if(p.safe<0)return die()}}
+for(const[x,s]of L[lv].spikes)if(p.safe<0&&p.y<.45&&Math.abs(p.x-x)<.4&&Math.abs(p.s-s)<.6)return die();
+if(p.y<-5)return die();
+if(p.x>L[lv].len-.5){score+=200;sfx(660,.4);
+if(lv<2){state='next';show('Level selesai','Skor: '+score,'Lanjut level '+(lv+2))}else{score+=lives*100;state='over';show('Kamu menang!','Skor akhir: '+score,'Main lagi')}hud()}}
+function draw(){hero.position.set(p.s,p.y,-p.x);if(jx||jy)hero.rotation.y=Math.atan2(-jx,jy);
+const k=p.on&&(jx||jy)?Math.sin(time*18)*.18:0;legs[0].position.z=k;legs[1].position.z=-k;hero.visible=p.safe<0||time*12%2<1;
+let floor=-99;for(const q of[...plats,...movers])if(over(q)&&q.y<=p.y+.05)floor=Math.max(floor,q.y);
+shadow.position.set(p.s,floor+.02,-p.x);
+for(const c of coins)c.m.rotation.y=time*3+c.x;
+for(const f of foes)f.g.position.set(f.s,0,-f.x);
+cam.position.set(p.s*.5,Math.max(p.y,0)*.6+4,-p.x+6.5);cam.lookAt(p.s*.5,Math.max(p.y,0)*.5+.5,-p.x-3);R.render(scene,cam)}
+let ac,mute=0,n=0,next=0;
+function tone(f,t,d,type,v){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d)}
+function sfx(f,d){if(ac&&!mute){tone(f,ac.currentTime,d,'square',.12);tone(f*1.5,ac.currentTime+.05,d,'square',.07)}}
+const song=[[0,4,7,12,7,4,9,7,5,9,12,9,7,11,14,11],[0,1,4,5,7,5,4,1,0,4,7,8,7,4,1,0],[0,3,7,10,7,3,8,7,5,8,12,8,7,3,2,3]];
+setInterval(()=>{if(!ac||mute||state!='play'||document.hidden)return;if(next<ac.currentTime)next=ac.currentTime;
+while(next<ac.currentTime+.2){const f=262*Math.pow(2,song[lv][n%16]/12);tone(f,next,.2,'square',.035);if(n%4==0)tone(f/2,next,.4,'triangle',.12);n++;next+=.19-lv*.01}},50);
+let id=null,ox=0,oy=0;const z=$('z'),knob=$('b');
+function stick(x,y){const d=Math.max(1,Math.hypot(x,y)/45);x/=d;y/=d;jx=x/45;jy=-y/45;knob.style.transform='translate('+x+'px,'+y+'px)'}
+z.onpointerdown=e=>{id=e.pointerId;ox=e.clientX;oy=e.clientY;z.setPointerCapture(id)};
+z.onpointermove=e=>{if(e.pointerId==id)stick(e.clientX-ox,e.clientY-oy)};
+z.onpointerup=z.onpointercancel=e=>{if(e.pointerId==id){id=null;stick(0,0)}};
+$('j').onpointerdown=e=>{e.preventDefault();buf=.12};
+const keys={};function kb(){jx=(keys.ArrowRight||0)-(keys.ArrowLeft||0);jy=(keys.ArrowUp||0)-(keys.ArrowDown||0)}
+onkeydown=e=>{if(e.key==' ')buf=.12;else{keys[e.key]=1;kb()}};onkeyup=e=>{keys[e.key]=0;kb()};
+$('go').onclick=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+if(state=='next')lv++;else if(state!='pause'){lv=0;score=0;lives=3}
+if(state!='pause')load();state='play';buf=0;stick(0,0);$('o').style.display='none'};
+$('m').onclick=()=>{mute^=1;$('m').textContent=mute?'✕':'♪'};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state=='play'){state='pause';show('Jeda','Skor: '+score,'Lanjutkan')}});
+load();let last=0,acc=0;
+(function loop(t){acc+=Math.min((t-last)/1000||0,.05);last=t;while(acc>=1/120){if(state=='play')step(1/120);acc-=1/120}draw();requestAnimationFrame(loop)})(0);
+</script></body></html>

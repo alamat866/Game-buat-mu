@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PINTU KE-13 — Horor Psikologis & Jebakan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #070709;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+    }
+
+    .font-horror {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Efek grain & vignette atmosferik di atas layar */
+    .vignette-overlay {
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 48%, rgba(0, 0, 0, 0.78) 100%);
+    }
+
+    .scanline-flicker {
+      animation: subtlePulse 4.5s infinite ease-in-out;
+    }
+
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 0.94; }
+      48% { opacity: 1; }
+      50% { opacity: 0.72; }
+      52% { opacity: 0.98; }
+      82% { opacity: 0.88; }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 w-screen h-screen overflow-hidden flex flex-col">
+  <!-- Header Atas: Status Loop, Baterai, dan Kontrol Cepat -->
+  <header class="z-20 w-full bg-zinc-950/90 border-b border-zinc-800/80 px-3 py-2 sm:px-6 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 backdrop-blur-md">
+    <div class="flex items-center gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-horror text-base sm:text-xl font-extrabold tracking-widest text-red-500 drop-shadow">
+            PINTU KE-13
+          </h1>
+          <span id="loopBadge" class="text-xs sm:text-sm font-semibold px-2.5 py-0.5 rounded-full bg-red-950/80 text-red-300 border border-red-800/60">
+            Lantai 1 • Loop #1
+          </span>
+        </div>
+        <p id="statusSubtext" class="text-[11px] sm:text-xs text-zinc-400 truncate max-w-[240px] sm:max-w-md">
+          Jangan percaya apa yang terlihat aman...
+        </p>
+      </div>
+    </div>
+
+    <!-- Indikator Baterai & Mode Senyap -->
+    <div class="flex items-center gap-2 sm:gap-4">
+      <div class="flex items-center gap-2 bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-1.5">
+        <span class="text-xs text-zinc-400">Baterai</span>
+        <div class="w-20 sm:w-28 h-2.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="batteryBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 100%;"></div>
+        </div>
+        <span id="batteryText" class="text-xs font-mono text-amber-300 w-9 text-right">100%</span>
+      </div>
+
+      <span id="sneakBadge" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400">
+        <span class="w-2 h-2 rounded-full bg-zinc-500"></span>
+        Normal
+      </span>
+
+      <button
+        id="btnAudioToggle"
+        type="button"
+        class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-700 text-xs font-medium text-zinc-200 transition"
+        title="Aktifkan / Matikan Suara"
+      >
+        Suara: ON
+      </button>
+
+      <button
+        id="btnRestartTop"
+        type="button"
+        class="px-3 py-1.5 rounded-xl bg-red-950/60 hover:bg-red-900/70 active:scale-95 border border-red-800/60 text-xs font-medium text-red-200 transition"
+      >
+        Ulang
+      </button>
+    </div>
+  </header>
+
+  <!-- Area Utama Game -->
+  <main class="relative flex-1 w-full overflow-hidden bg-black">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Overlay Vignette Gelap -->
+    <div class="vignette-overlay scanline-flicker absolute inset-0 z-10"></div>
+
+    <!-- Banner Notifikasi / Petunjuk Singkat di Tengah Atas -->
+    <div id="toastBanner" class="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-20 max-w-[92vw] sm:max-w-lg w-max transition-all duration-300 opacity-0 -translate-y-2">
+      <div id="toastBox" class="px-4 py-2.5 rounded-2xl bg-zinc-950/90 border border-zinc-700/80 shadow-2xl text-center backdrop-blur-md">
+        <p id="toastText" class="text-xs sm:text-sm font-medium text-zinc-100"></p>
+      </div>
+    </div>
+
+    <!-- Panel Petunjuk Kontrol Ringkas (Kiri Bawah pada Desktop) -->
+    <div class="hidden md:flex flex-col gap-1.5 pointer-events-none absolute bottom-4 left-4 z-20 bg-zinc-950/80 border border-zinc-800/80 rounded-2xl p-3.5 text-xs text-zinc-300 backdrop-blur-md max-w-xs">
+      <div class="font-semibold text-zinc-100 mb-0.5 flex items-center justify-between">
+        <span>Kontrol Bertahan Hidup</span>
+        <span class="text-[10px] text-red-400 uppercase tracking-wider">Waspada</span>
+      </div>
+      <div class="flex justify-between gap-4"><span class="text-zinc-400">Gerak</span><span class="font-mono text-zinc-100">WASD / Panah</span></div>
+      <div class="flex justify-between gap-4"><span class="text-zinc-400">Menyelinap / Tahan Napas</span><span class="font-mono text-zinc-100">Shift</span></div>
+      <div class="flex justify-between gap-4"><span class="text-zinc-400">Senter / Interaksi</span><span class="font-mono text-zinc-100">F / Spasi / Klik</span></div>
+      <p class="text-[11px] text-zinc-400 mt-1 border-t border-zinc-800 pt-1.5 leading-relaxed">
+        Baca coretan kapur &amp; catatan dinding. Aturan lantai bisa berubah diam-diam.
+      </p>
+    </div>
+
+    <!-- Kontrol Sentuh untuk Layar Sentuh / Mobile -->
+    <div id="touchControls" class="md:hidden absolute bottom-3 inset-x-3 z-20 flex items-end justify-between pointer-events-none">
+      <!-- D-Pad Virtual -->
+      <div class="pointer-events-auto grid grid-cols-3 gap-1.5 bg-zinc-950/75 p-2 rounded-2xl border border-zinc-800/80 backdrop-blur-sm">
+        <div></div>
+        <button type="button" data-dir="up" class="touch-dir w-11 h-11 rounded-xl bg-zinc-900 active:bg-red-900/70 border border-zinc-700 flex items-center justify-center text-sm font-bold">▲</button>
+        <div></div>
+        <button type="button" data-dir="left" class="touch-dir w-11 h-11 rounded-xl bg-zinc-900 active:bg-red-900/70 border border-zinc-700 flex items-center justify-center text-sm font-bold">◀</button>
+        <button type="button" data-dir="down" class="touch-dir w-11 h-11 rounded-xl bg-zinc-900 active:bg-red-900/70 border border-zinc-700 flex items-center justify-center text-sm font-bold">▼</button>
+        <button type="button" data-dir="right" class="touch-dir w-11 h-11 rounded-xl bg-zinc-900 active:bg-red-900/70 border border-zinc-700 flex items-center justify-center text-sm font-bold">▶</button>
+      </div>
+
+      <!-- Tombol Aksi Mobile -->
+      <div class="pointer-events-auto flex flex-col gap-2">
+        <button id="btnMobileSneak" type="button" class="px-4 py-3 rounded-2xl bg-zinc-900/90 active:bg-amber-900/70 border border-zinc-700 text-xs font-semibold text-zinc-200 shadow-lg">
+          Senyap (Shift)
+        </button>
+        <button id="btnMobileInteract" type="button" class="px-4 py-3 rounded-2xl bg-red-950/90 active:bg-red-800 border border-red-700/70 text-xs font-semibold text-red-100 shadow-lg">
+          Senter / Aksi
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Mulai / Instruksi -->
+    <div id="startModal" class="absolute inset-0 z-30 bg-zinc-950/92 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="max-w-lg w-full bg-zinc-900/95 border border-zinc-800 rounded-3xl p-6 sm:p-7 shadow-2xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/80 border border-red-800/60 text-red-300 text-xs font-medium mb-3">
+          Horor Psikologis • Jebakan &amp; Tipu Daya
+        </div>
+        <h2 class="font-horror text-2xl sm:text-3xl font-extrabold text-zinc-100 tracking-wide mb-2">
+          PINTU KE-13
+        </h2>
+        <p class="text-sm text-zinc-300 leading-relaxed mb-4">
+          Kamu terjebak di gedung apartemen tua yang berulang setiap kali pintu terbuka. Cahaya hangat belum tentu aman, papan <span class="text-emerald-400 font-semibold">EXIT</span> bisa menyesatkan, dan aturan bertahan hidup dapat berganti tanpa aba-aba.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-zinc-950/80 border border-zinc-800/90 rounded-2xl p-4 mb-5">
+          <div><span class="text-zinc-400 block">Bergerak</span><span class="font-semibold text-zinc-100">WASD / Tombol Panah</span></div>
+          <div><span class="text-zinc-400 block">Menyelinap</span><span class="font-semibold text-zinc-100">Tahan Shift</span></div>
+          <div><span class="text-zinc-400 block">Senter &amp; Interaksi</span><span class="font-semibold text-zinc-100">F / Spasi / Klik</span></div>
+          <div><span class="text-zinc-400 block">Tujuan</span><span class="font-semibold text-zinc-100">Temukan Pintu Keluar Asli</span></div>
+        </div>
+
+        <button
+          id="btnStartGame"
+          type="button"
+          class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-red-800 via-red-700 to-rose-800 hover:from-red-700 hover:to-rose-700 active:scale-[0.99] text-white font-semibold text-sm tracking-wide shadow-lg shadow-red-950/60 border border-red-500/30 transition cursor-pointer"
+        >
+          Masuk ke Gedung Apartemen
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Game Over / Reset Loop -->
+    <div id="endModal" class="hidden absolute inset-0 z-30 bg-black/88 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="max-w-md w-full bg-zinc-900/95 border border-red-900/60 rounded-3xl p-6 sm:p-7 shadow-2xl text-center">
+        <p id="endTag" class="text-xs uppercase tracking-widest text-red-400 font-semibold mb-1.5">
+          Loop Terputus
+        </p>
+        <h2 id="endTitle" class="font-horror text-2xl sm:text-3xl font-extrabold text-zinc-100 mb-2.5">
+          Kamu Terjebak Lagi
+        </h2>
+        <p id="endReason" class="text-sm text-zinc-300 leading-relaxed mb-5">
+          Kegelapan menelan langkahmu. Aturan di lantai berikutnya mungkin sudah berbeda.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button
+            id="btnRetryLoop"
+            type="button"
+            class="flex-1 py-3 px-4 rounded-2xl bg-red-700 hover:bg-red-600 active:scale-95 text-white font-semibold text-sm transition cursor-pointer"
+          >
+            Coba Lagi (Loop Baru)
+          </button>
+          <button
+            id="btnFullReset"
+            type="button"
+            class="py-3 px-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 font-medium text-sm border border-zinc-700 transition cursor-pointer"
+          >
+            Reset ke Loop #1
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * PINTU KE-13 — Game Horor Psikologis & Jebakan
+     * Seluruh logika peta, aturan dinamis, entitas, audio Web Audio API,
+     * dan render canvas berada dalam satu berkas mandiri.
+     */
+    (() => {
+      // =========================================================================
+      // 1. REFERENSI ELEMEN DOM & KONFIGURASI DASAR
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const loopBadge = document.getElementById('loopBadge');
+      const statusSubtext = document.getElementById('statusSubtext');
+      const batteryBar = document.getElementById('batteryBar');
+      const batteryText = document.getElementById('batteryText');
+      const sneakBadge = document.getElementById('sneakBadge');
+      const btnAudioToggle = document.getElementById('btnAudioToggle');
+      const btnRestartTop = document.getElementById('btnRestartTop');
+
+      const toastBanner = document.getElementById('toastBanner');
+      const toastBox = document.getElementById('toastBox');
+      const toastText = document.getElementById('toastText');
+
+      const startModal = document.getElementById('startModal');
+      const btnStartGame = document.getElementById('btnStartGame');
+      const endModal = document.getElementById('endModal');
+      const endTag = document.getElementById('endTag');
+      const endTitle = document.getElementById('endTitle');
+      const endReason = document.getElementById('endReason');
+      const btnRetryLoop = document.getElementById('btnRetryLoop');
+      const btnFullReset = document.getElementById('btnFullReset');
+
+      const btnMobileSneak = document.getElementById('btnMobileSneak');
+      const btnMobileInteract = document.getElementById('btnMobileInteract');
+      const touchDirButtons = document.querySelectorAll('.touch-dir');
+
+      // Ukuran grid peta (tile-based dengan pergerakan halus)
+      const COLS = 21;
+      const ROWS = 15;
+      let tileSize = 48;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      // Tipe sel peta:
+      // 0 = lantai lorong, 1 = dinding, 2 = zona lampu hangat palsu, 3 = jebakan lantai tersembunyi,
+      // 4 = baterai senter, 5 = pintu EXIT palsu, 6 = pintu keluar asli
+      const TILE = {
+        FLOOR: 0,
+        WALL: 1,
+        FAKE_SAFE: 2,
+        TRAP: 3,
+        BATTERY: 4,
+        FAKE_EXIT: 5,
+        REAL_EXIT: 6
+      };
+
+      // Definisi aturan yang bisa berganti diam-diam antar loop
+      // 'NO_MOVE_FLICKER': Jangan bergerak saat lampu berkedip
+      // 'NO_SOUND_SHADOW': Jangan berlari/bersuara saat bayangan entitas lewat di dekatmu
+      const RULES = [
+        {
+          id: 'NO_MOVE_FLICKER',
+          shortLabel: 'Aturan A: Diam saat lampu berkedip',
+          clueText: 'Kapur pudar: "JANGAN LANGKAHKAN KAKI SAAT LAMPU BERKEDIP."'
+        },
+        {
+          id: 'NO_SOUND_SHADOW',
+          shortLabel: 'Aturan B: Tahan gerak saat bayangan melintas',
+          clueText: 'Catatan dinding: "BAYANGAN ITU MENDENGAR LANGKAH CEPAT. SELINAP (SHIFT)."'
+        }
+      ];
+
+      // =========================================================================
+      // 2. SISTEM AUDIO WEB AUDIO API (TANPA FILE EKSTERNAL)
+      // =========================================================================
+      class HorrorAudio {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.lastStepTime = 0;
+          this.lastHeartbeatTime = 0;
+        }
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (err) {
+            // Abaikan jika browser membatasi audio
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          btnAudioToggle.textContent = this.enabled ? 'Suara: ON' : 'Suara: OFF';
+          if (this.enabled) {
+            this.init();
+            this.playClick();
+          }
+        }
+
+        playClick() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.06);
+
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        }
+
+        playFootstep(sneaking = false) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const interval = sneaking ? 0.48 : 0.29;
+          if (now - this.lastStepTime < interval) return;
+          this.lastStepTime = now;
+
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const baseFreq = sneaking ? 75 : 115;
+          osc.frequency.setValueAtTime(baseFreq + Math.random() * 18, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.08);
+
+          const vol = sneaking ? 0.025 : 0.075;
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+
+        playFakeCue(deceptive = true) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          // Suara menipu sering terdengar tinggi/melengking atau terdistorsi pelan
+          osc.frequency.setValueAtTime(deceptive ? 640 : 210, now);
+          osc.frequency.linearRampToValueAtTime(deceptive ? 310 : 140, now + 0.25);
+
+          gain.gain.setValueAtTime(0.045, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.27);
+        }
+
+        playSting(fatal = true) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc1.type = 'sawtooth';
+          osc2.type = 'square';
+          osc1.frequency.setValueAtTime(fatal ? 135 : 220, now);
+          osc2.frequency.setValueAtTime(fatal ? 142 : 330, now);
+
+          osc1.frequency.exponentialRampToValueAtTime(42, now + 0.65);
+          osc2.frequency.exponentialRampToValueAtTime(55, now + 0.65);
+
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.7);
+          osc2.stop(now + 0.7);
+        }
+
+        playPickup() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(660, now + 0.07);
+
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        }
+
+        updateHeartbeat(dangerLevel) {
+          if (!this.enabled || dangerLevel <= 0.15) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const beatInterval = Math.max(0.32, 0.95 - dangerLevel * 0.55);
+          if (now - this.lastHeartbeatTime < beatInterval) return;
+          this.lastHeartbeatTime = now;
+
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(62, now);
+          osc.frequency.exponentialRampToValueAtTime(34, now + 0.12);
+
+          gain.gain.setValueAtTime(Math.min(0.14, dangerLevel * 0.13), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        }
+      }
+
+      const audio = new HorrorAudio();
+
+      // =========================================================================
+      // 3. STATE GAME & GENERATOR LANTAI BERULANG (LOOP)
+      // =========================================================================
+      const state = {
+        running: false,
+        gameOver: false,
+        loopCount: 1,
+        floorNumber: 1,
+        time: 0,
+        isLightFlickering: false,
+        flickerTimer: 0,
+        activeRule: RULES[0],
+        map: [],
+        clues: [], // { gx, gy, text, isFakeClue }
+        decoyShadows: [], // { x, y, vx, vy, timer, maxTimer }
+        player: {
+          x: 1.5,
+          y: 1.5,
+          angle: 0,
+          speed: 3.3,
+          sneakSpeed: 1.65,
+          radius: 0.28,
+          flashlightOn: true,
+          battery: 100,
+          sneaking: false,
+          inFakeSafeSlow: false
+        },
+        stalker: {
+          x: 18.5,
+          y: 12.5,
+          speed: 2.15,
+          alertTimer: 0,
+          targetX: 18.5,
+          targetY: 12.5,
+          patrolCooldown: 0
+        },
+        mouse: {
+          x: 0,
+          y: 0,
+          hasMoved: false
+        },
+        keys: {
+          up: false,
+          down: false,
+          left: false,
+          right: false,
+          sneak: false
+        },
+        touchDir: {
+          up: false,
+          down: false,
+          left: false,
+          right: false
+        }
+      };
+
+      let toastTimeout = null;
+      function showToast(message, tone = 'neutral', duration = 3200) {
+        toastText.textContent = message;
+        toastBox.className = 'px-4 py-2.5 rounded-2xl border shadow-2xl text-center backdrop-blur-md transition-colors ';
+
+        if (tone === 'danger') {
+          toastBox.className += 'bg-red-950/95 border-red-700/80 text-red-100';
+        } else if (tone === 'safe') {
+          toastBox.className += 'bg-emerald-950/90 border-emerald-700/80 text-emerald-100';
+        } else if (tone === 'clue') {
+          toastBox.className += 'bg-amber-950/90 border-amber-700/80 text-amber-100';
+        } else {
+          toastBox.className += 'bg-zinc-950/90 border-zinc-700/80 text-zinc-100';
+        }
+
+        toastBanner.classList.remove('opacity-0', '-translate-y-2');
+        toastBanner.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastBanner.classList.remove('opacity-100', 'translate-y-0');
+          toastBanner.classList.add('opacity-0', '-translate-y-2');
+        }, duration);
+      }
+
+      /**
+       * Membangun tata letak lantai apartemen secara deterministik-variatif
+       * agar selalu bisa ditembus (solvable), namun penuh jebakan dan tipu daya.
+       */
+      function generateFloor(keepBattery = false) {
+        const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(TILE.FLOOR));
+
+        // Dinding luar
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1) {
+              grid[r][c] = TILE.WALL;
+            }
+          }
+        }
+
+        // Partisi ruangan/lorong agar menciptakan sudut gelap & titik buta
+        const wallBlocks = [
+          [2, 2], [2, 3], [3, 2],
+          [2, 7], [3, 7], [4, 7],
+          [2, 12], [2, 13], [3, 13],
+          [2, 17], [3, 17], [4, 17],
+          [6, 4], [6, 5], [7, 4],
+          [6, 9], [6, 10], [6, 11],
+          [6, 15], [7, 15], [8, 15],
+          [10, 2], [10, 3], [11, 3],
+          [10, 7], [11, 7], [11, 8],
+          [10, 12], [11, 12], [12, 12],
+          [10, 17], [11, 17], [12, 17]
+        ];
+
+        // Variasikan beberapa blok dinding berdasarkan loopCount agar pemain tidak sekadar hafal mati
+        const shift = state.loopCount % 3;
+        wallBlocks.forEach(([r, c], idx) => {
+          const nr = ((r - 1 + shift) % (ROWS - 2)) + 1;
+          const nc = ((c - 1 + (idx % 2)) % (COLS - 2)) + 1;
+          if (!((nr <= 2 && nc <= 2) || (nr >= ROWS - 3 && nc >= COLS - 3))) {
+            grid[nr][nc] = TILE.WALL;
+          }
+        });
+
+        // Pastikan area start (1,1) dan exit (COLS-2, ROWS-2) terbuka
+        const startR = 1;
+        const startC = 1;
+        const exitR = ROWS - 2;
+        const exitC = COLS - 2;
+
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const sr = startR + dr;
+            const sc = startC + dc;
+            if (sr > 0 && sr < ROWS - 1 && sc > 0 && sc < COLS - 1) {
+              grid[sr][sc] = TILE.FLOOR;
+            }
+            const er = exitR + dr;
+            const ec = exitC + dc;
+            if (er > 0 && er < ROWS - 1 && ec > 0 && ec < COLS - 1) {
+              grid[er][ec] = TILE.FLOOR;
+            }
+          }
+        }
+
+        // Pilih aturan aktif secara diam-diam (berubah antar loop)
+        state.activeRule = RULES[(state.loopCount - 1) % RULES.length];
+
+        // Tempatkan zona lampu hangat palsu (terlihat seperti safe room, tapi memperlambat & menarik entitas)
+        const fakeSafeSpots = [
+          [4, 4],
+          [8, 10],
+          [12, 5]
+        ];
+        fakeSafeSpots.forEach(([r, c]) => {
+          if (grid[r][c] === TILE.FLOOR) {
+            grid[r][c] = TILE.FAKE_SAFE;
+          }
+        });
+
+        // Tempatkan jebakan lantai tersembunyi (memicu reset loop bila diinjak tanpa hati-hati)
+        const trapSpots = [
+          [3, 9],
+          [5, 13],
+          [9, 6],
+          [11, 14],
+          [7, 2]
+        ];
+        trapSpots.forEach(([r, c], idx) => {
+          const tr = ((r - 1 + (state.loopCount + idx)) % (ROWS - 3)) + 2;
+          const tc = ((c - 1 + idx) % (COLS - 3)) + 2;
+          if (
+            grid[tr][tc] === TILE.FLOOR &&
+            !(Math.abs(tr - startR) <= 2 && Math.abs(tc - startC) <= 2) &&
+            !(Math.abs(tr - exitR) <= 2 && Math.abs(tc - exitC) <= 2)
+          ) {
+            grid[tr][tc] = TILE.TRAP;
+          }
+        });
+
+        // Tempatkan baterai senter
+        const batterySpots = [
+          [1, 10],
+          [8, 2],
+          [13, 10]
+        ];
+        batterySpots.forEach(([r, c]) => {
+          if (grid[r][c] === TILE.FLOOR) {
+            grid[r][c] = TILE.BATTERY;
+          }
+        });
+
+        // Tempatkan PINTU EXIT PALSU (menipu pemain dengan cahaya hijau menawan)
+        const fakeExitSpots = [
+          [1, COLS - 2],
+          [ROWS - 2, 1],
+          [7, COLS - 2]
+        ];
+        fakeExitSpots.forEach(([r, c]) => {
+          if (grid[r][c] === TILE.FLOOR) {
+            grid[r][c] = TILE.FAKE_EXIT;
+          }
+        });
+
+        // Tempatkan PINTU KELUAR ASLI
+        grid[exitR][exitC] = TILE.REAL_EXIT;
+
+        state.map = grid;
+
+        // Petunjuk di lingkungan (1 petunjuk asli sesuai aturan aktif + 1 petunjuk menipu)
+        state.clues = [
+          {
+            gx: 4,
+            gy: 2,
+            text: state.activeRule.clueText,
+            isFakeClue: false
+          },
+          {
+            gx: 11,
+            gy: 9,
+            text: state.activeRule.id === 'NO_MOVE_FLICKER'
+              ? 'Corengan darah: "LARI SAAT LAMPU BERKEDIP, JANGAN BERHENTI!"'
+              : 'Pesan samar: "Lampu hangat selalu menyembuhkan lelahmu."',
+            isFakeClue: true
+          }
+        ];
+
+        // Reset posisi pemain
+        state.player.x = startC + 0.5;
+        state.player.y = startR + 0.5;
+        state.player.angle = 0;
+        state.player.sneaking = false;
+        state.player.inFakeSafeSlow = false;
+        if (!keepBattery) {
+          state.player.battery = 100;
+        } else {
+          state.player.battery = Math.min(100, state.player.battery + 25);
+        }
+
+        // Reset entitas patroli (stalker)
+        state.stalker.x = exitC - 1.5;
+        state.stalker.y = exitR - 1.5;
+        state.stalker.targetX = state.stalker.x;
+        state.stalker.targetY = state.stalker.y;
+        state.stalker.alertTimer = 0;
+        state.stalker.patrolCooldown = 0;
+
+        state.decoyShadows = [];
+        state.isLightFlickering = false;
+        state.flickerTimer = 2.5;
+
+        updateHud();
+        showToast(
+          `Lantai ${state.floorNumber} (Loop #${state.loopCount}) — Carilah pintu keluar asli. Jangan mudah percaya.`,
+          'clue',
+          3600
+        );
+      }
+
+      // =========================================================================
+      // 4. DETEKSI TABRAKAN & UTILITAS PETA
+      // =========================================================================
+      function isWallAt(gx, gy) {
+        const col = Math.floor(gx);
+        const row = Math.floor(gy);
+        if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return true;
+        return state.map[row][col] === TILE.WALL;
+      }
+
+      function canOccupy(nx, ny, radius) {
+        const offsets = [
+          [-radius, -radius],
+          [radius, -radius],
+          [-radius, radius],
+          [radius, radius]
+        ];
+        for (const [ox, oy] of offsets) {
+          if (isWallAt(nx + ox, ny + oy)) return false;
+        }
+        return true;
+      }
+
+      function hasLineOfSight(x1, y1, x2, y2) {
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const steps = Math.ceil(dist * 6);
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const px = x1 + (x2 - x1) * t;
+          const py = y1 + (y2 - y1) * t;
+          if (isWallAt(px, py)) return false;
+        }
+        return true;
+      }
+
+      // =========================================================================
+      // 5. AKHIR LOOP / KEGAGALAN / NAIK LANTAI
+      // =========================================================================
+      function triggerFailure(title, reason, isTrap = false) {
+        if (state.gameOver) return;
+        state.gameOver = true;
+        state.running = false;
+        audio.playSting(true);
+
+        endTag.textContent = isTrap ? 'Jebakan Terpicu' : 'Terdeteksi Kegelapan';
+        endTitle.textContent = title;
+        endReason.textContent = reason;
+        endModal.classList.remove('hidden');
+      }
+
+      function advanceFloor() {
+        if (state.gameOver) return;
+        audio.playPickup();
+        state.floorNumber += 1;
+        state.loopCount += 1;
+        generateFloor(true);
+        showToast(
+          `Kamu membuka pintu dan menuruni tangga... Selamat datang di Lantai ${state.floorNumber}.`,
+          'safe',
+          3400
+        );
+      }
+
+      // =========================================================================
+      // 6. UPDATE LOGIKA PERMAINAN
+      // =========================================================================
+      function updateHud() {
+        loopBadge.textContent = `Lantai ${state.floorNumber} • Loop #${state.loopCount}`;
+        const batt = Math.max(0, Math.round(state.player.battery));
+        batteryText.textContent = `${batt}%`;
+        batteryBar.style.width = `${batt}%`;
+
+        if (batt > 50) {
+          batteryBar.className = 'h-full bg-amber-400 transition-all duration-150';
+        } else if (batt > 20) {
+          batteryBar.className = 'h-full bg-orange-500 transition-all duration-150';
+        } else {
+          batteryBar.className = 'h-full bg-red-600 transition-all duration-150';
+        }
+
+        if (state.player.sneaking) {
+          sneakBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span>Menyelinap';
+          sneakBadge.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-800/60 text-emerald-300';
+        } else {
+          sneakBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-zinc-500"></span>Normal';
+          sneakBadge.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400';
+        }
+
+        if (state.isLightFlickering) {
+          statusSubtext.textContent = 'LAMPU BERKEDIP — Hati-hati dengan langkahmu!';
+          statusSubtext.className = 'text-[11px] sm:text-xs text-red-400 font-medium truncate max-w-[240px] sm:max-w-md';
+        } else {
+          statusSubtext.textContent = 'Perhatikan detail sekitar. Tidak semua yang terang itu aman.';
+          statusSubtext.className = 'text-[11px] sm:text-xs text-zinc-400 truncate max-w-[240px] sm:max-w-md';
+        }
+      }
+
+      function update(dt) {
+        if (!state.running || state.gameOver) return;
+
+        state.time += dt;
+
+        // Siklus kedipan lampu gedung yang tidak terduga
+        state.flickerTimer -= dt;
+        if (state.flickerTimer <= 0) {
+          state.isLightFlickering = !state.isLightFlickering;
+          if (state.isLightFlickering) {
+            state.flickerTimer = 1.35 + Math.random() * 1.4;
+            audio.playFakeCue(false);
+          } else {
+            state.flickerTimer = 3.2 + Math.random() * 3.5;
+          }
+          updateHud();
+        }
+
+        // Memunculkan bayangan/suara penipu secara berkala untuk menguji fokus pemain
+        if (Math.random() < dt * 0.22 && state.decoyShadows.length < 2) {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 4 + Math.random() * 4;
+          const sx = state.player.x + Math.cos(angle) * dist;
+          const sy = state.player.y + Math.sin(angle) * dist;
+          if (!isWallAt(sx, sy)) {
+            state.decoyShadows.push({
+              x: sx,
+              y: sy,
+              vx: -Math.cos(angle) * 1.6,
+              vy: -Math.sin(angle) * 1.6,
+              timer: 2.2,
+              maxTimer: 2.2
+            });
+            audio.playFakeCue(true);
+          }
+        }
+
+        // Update bayangan penipu
+        for (let i = state.decoyShadows.length - 1; i >= 0; i--) {
+          const d = state.decoyShadows[i];
+          d.timer -= dt;
+          const nx = d.x + d.vx * dt;
+          const ny = d.y + d.vy * dt;
+          if (!isWallAt(nx, d.y)) d.x = nx;
+          if (!isWallAt(d.x, ny)) d.y = ny;
+          if (d.timer <= 0) {
+            state.decoyShadows.splice(i, 1);
+          }
+        }
+
+        // Input arah gerak (keyboard + touch)
+        let moveX = 0;
+        let moveY = 0;
+        if (state.keys.up || state.touchDir.up) moveY -= 1;
+        if (state.keys.down || state.touchDir.down) moveY += 1;
+        if (state.keys.left || state.touchDir.left) moveX -= 1;
+        if (state.keys.right || state.touchDir.right) moveX += 1;
+
+        const isMoving = moveX !== 0 || moveY !== 0;
+        if (isMoving) {
+          const len = Math.hypot(moveX, moveY);
+          moveX /= len;
+          moveY /= len;
+        }
+
+        state.player.sneaking = Boolean(state.keys.sneak);
+
+        // Cek sel tempat pemain berada
+        const pCol = Math.floor(state.player.x);
+        const pRow = Math.floor(state.player.y);
+        const currentTile = (state.map[pRow] && state.map[pRow][pCol]) ?? TILE.FLOOR;
+
+        // Zona lampu hangat palsu: terlihat nyaman, tetapi memperlambat & menarik perhatian entitas
+        state.player.inFakeSafeSlow = currentTile === TILE.FAKE_SAFE;
+        if (state.player.inFakeSafeSlow && Math.random() < dt * 0.45) {
+          showToast('Cahaya hangat ini terasa berat... langkahmu melambat.', 'danger', 1800);
+        }
+
+        // Aturan rahasia 1: Jangan bergerak saat lampu berkedip
+        if (state.activeRule.id === 'NO_MOVE_FLICKER' && state.isLightFlickering && isMoving && !state.player.sneaking) {
+          triggerFailure(
+            'Langkahmu Terdengar di Tengah Kedipan Lampu',
+            'Aturan diam-diam di lantai ini melarang bergerak bebas saat lampu gedung berkedip. Cobalah diam atau menyelinap.',
+            false
+          );
+          return;
+        }
+
+        // Hitung kecepatan gerak pemain
+        let currentSpeed = state.player.sneaking ? state.player.sneakSpeed : state.player.speed;
+        if (state.player.inFakeSafeSlow) {
+          currentSpeed *= 0.52;
+        }
+
+        if (isMoving) {
+          const nextX = state.player.x + moveX * currentSpeed * dt;
+          const nextY = state.player.y + moveY * currentSpeed * dt;
+
+          if (canOccupy(nextX, state.player.y, state.player.radius)) {
+            state.player.x = nextX;
+          }
+          if (canOccupy(state.player.x, nextY, state.player.radius)) {
+            state.player.y = nextY;
+          }
+
+          // Arah senter mengikuti arah gerak jika mouse belum digerakkan baru-baru ini
+          if (!state.mouse.hasMoved) {
+            state.player.angle = Math.atan2(moveY, moveX);
+          }
+
+          audio.playFootstep(state.player.sneaking);
+        }
+
+        // Jika mouse digerakkan, arahkan senter ke kursor
+        if (state.mouse.hasMoved) {
+          const playerScreenX = offsetX + state.player.x * tileSize;
+          const playerScreenY = offsetY + state.player.y * tileSize;
+          state.player.angle = Math.atan2(state.mouse.y - playerScreenY, state.mouse.x - playerScreenX);
+        }
+
+        // Konsumsi baterai senter
+        if (state.player.flashlightOn && state.player.battery > 0) {
+          state.player.battery = Math.max(0, state.player.battery - dt * 2.35);
+          if (state.player.battery === 0) {
+            state.player.flashlightOn = false;
+            showToast('Baterai senter habis! Kegelapan menutup pandanganmu.', 'danger', 2600);
+          }
+        }
+
+        // Interaksi otomatis dengan item/jebakan/pintu saat menginjak sel
+        if (currentTile === TILE.BATTERY) {
+          state.map[pRow][pCol] = TILE.FLOOR;
+          state.player.battery = Math.min(100, state.player.battery + 40);
+          audio.playPickup();
+          showToast('Menemukan baterai cadangan (+40%).', 'safe', 2200);
+        } else if (currentTile === TILE.TRAP) {
+          triggerFailure(
+            'Jebakan Lantai Terbuka!',
+            'Lantai rapuh di bawah kakimu runtuh ke lorong gelap. Lantai berulang kembali.',
+            true
+          );
+          return;
+        } else if (currentTile === TILE.FAKE_EXIT) {
+          triggerFailure(
+            'Pintu EXIT Palsu!',
+            'Papan hijau "EXIT" itu hanya ilusi yang mengarah ke jurang ruang kosong. Perhatikan tanda sekitarmu.',
+            true
+          );
+          return;
+        } else if (currentTile === TILE.REAL_EXIT) {
+          advanceFloor();
+          return;
+        }
+
+        // =====================================================================
+        // UPDATE ENTITAS PATROLI (STALKER)
+        // =====================================================================
+        const stalker = state.stalker;
+        const distToPlayer = Math.hypot(state.player.x - stalker.x, state.player.y - stalker.y);
+        const canSeePlayer =
+          distToPlayer < 6.5 &&
+          hasLineOfSight(stalker.x, stalker.y, state.player.x, state.player.y) &&
+          !(state.player.sneaking && distToPlayer > 2.4 && !state.player.flashlightOn);
+
+        // Aturan rahasia 2: Jangan bersuara/berlari saat bayangan/entitas mendekat
+        if (
+          state.activeRule.id === 'NO_SOUND_SHADOW' &&
+          distToPlayer < 4.5 &&
+          isMoving &&
+          !state.player.sneaking
+        ) {
+          stalker.alertTimer = 3.2;
+          stalker.targetX = state.player.x;
+          stalker.targetY = state.player.y;
+        }
+
+        // Zona lampu hangat palsu cenderung menarik entitas
+        if (state.player.inFakeSafeSlow && distToPlayer < 7.5) {
+          stalker.alertTimer = Math.max(stalker.alertTimer, 2.0);
+          stalker.targetX = state.player.x;
+          stalker.targetY = state.player.y;
+        }
+
+        if (canSeePlayer) {
+          stalker.alertTimer = 2.6;
+          stalker.targetX = state.player.x;
+          stalker.targetY = state.player.y;
+        } else if (stalker.alertTimer > 0) {
+          stalker.alertTimer -= dt;
+        } else {
+          stalker.patrolCooldown -= dt;
+          if (stalker.patrolCooldown <= 0) {
+            stalker.patrolCooldown = 1.8 + Math.random() * 1.6;
+            const randCol = 1 + Math.floor(Math.random() * (COLS - 2));
+            const randRow = 1 + Math.floor(Math.random() * (ROWS - 2));
+            if (state.map[randRow][randCol] !== TILE.WALL) {
+              stalker.targetX = randCol + 0.5;
+              stalker.targetY = randRow + 0.5;
+            }
+          }
+        }
+
+        const dx = stalker.targetX - stalker.x;
+        const dy = stalker.targetY - stalker.y;
+        const targetDist = Math.hypot(dx, dy);
+
+        if (targetDist > 0.12) {
+          const speedMult = stalker.alertTimer > 0 ? 1.28 + Math.min(0.4, state.floorNumber * 0.05) : 0.85;
+          const moveSpeed = stalker.speed * speedMult;
+          const stepX = (dx / targetDist) * moveSpeed * dt;
+          const stepY = (dy / targetDist) * moveSpeed * dt;
+
+          if (canOccupy(stalker.x + stepX, stalker.y, 0.26)) {
+            stalker.x += stepX;
+          } else {
+            stalker.patrolCooldown = 0;
+          }
+
+          if (canOccupy(stalker.x, stalker.y + stepY, 0.26)) {
+            stalker.y += stepY;
+          } else {
+            stalker.patrolCooldown = 0;
+          }
+        }
+
+        // Efek detak jantung saat entitas berada dekat
+        const dangerLevel = Math.max(0, 1 - distToPlayer / 6.5);
+        audio.updateHeartbeat(dangerLevel);
+
+        // Tabrakan dengan entitas
+        if (distToPlayer < 0.52) {
+          triggerFailure(
+            'Tertangkap di Lorong Gelap',
+            'Entitas apartemen menangkapmu. Setiap loop menguji seberapa jeli kamu membaca aturan dan jebakan.',
+            false
+          );
+          return;
+        }
+
+        updateHud();
+      }
+
+      // =========================================================================
+      // 7. RENDER CANVAS ATMOSFERIK & VISION CONE SENTER
+      // =========================================================================
+      function resizeCanvas() {
+        const parent = canvas.parentElement;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = parent.clientWidth;
+        const height = parent.clientHeight;
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const usableW = width - 24;
+        const usableH = height - 24;
+        tileSize = Math.max(24, Math.floor(Math.min(usableW / COLS, usableH / ROWS)));
+        offsetX = Math.floor((width - tileSize * COLS) / 2);
+        offsetY = Math.floor((height - tileSize * ROWS) / 2);
+      }
+
+      function render() {
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+
+        ctx.fillStyle = '#060608';
+        ctx.fillRect(0, 0, width, height);
+
+        if (!state.map.length) return;
+
+        // 1. Gambar lantai, dinding, zona hangat palsu, baterai, dan pintu
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const tile = state.map[r][c];
+            const x = offsetX + c * tileSize;
+            const y = offsetY + r * tileSize;
+
+            if (tile === TILE.WALL) {
+              ctx.fillStyle = '#18181b';
+              ctx.fillRect(x, y, tileSize, tileSize);
+              ctx.strokeStyle = '#27272a';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x + 0.5, y + 0.5, tileSize - 1, tileSize - 1);
+            } else {
+              // Lantai dasar
+              ctx.fillStyle = (r + c) % 2 === 0 ? '#101014' : '#0d0d11';
+              ctx.fillRect(x, y, tileSize, tileSize);
+              ctx.strokeStyle = 'rgba(255,255,255,0.025)';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x, y, tileSize, tileSize);
+
+              // Zona lampu hangat palsu (menipu: tampak seperti safe room)
+              if (tile === TILE.FAKE_SAFE) {
+                const grad = ctx.createRadialGradient(
+                  x + tileSize / 2,
+                  y + tileSize / 2,
+                  2,
+                  x + tileSize / 2,
+                  y + tileSize / 2,
+                  tileSize * 0.9
+                );
+                grad.addColorStop(0, 'rgba(251, 191, 36, 0.34)');
+                grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(x - tileSize * 0.2, y - tileSize * 0.2, tileSize * 1.4, tileSize * 1.4);
+
+                ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
+                ctx.fillRect(x + 4, y + 4, tileSize - 8, tileSize - 8);
+              }
+
+              // Baterai senter
+              if (tile === TILE.BATTERY) {
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(
+                  x + tileSize * 0.35,
+                  y + tileSize * 0.25,
+                  tileSize * 0.3,
+                  tileSize * 0.5
+                );
+                ctx.fillStyle = '#fde047';
+                ctx.fillRect(
+                  x + tileSize * 0.42,
+                  y + tileSize * 0.17,
+                  tileSize * 0.16,
+                  tileSize * 0.08
+                );
+              }
+
+              // Pintu EXIT palsu (tampak hijau terang menipu)
+              if (tile === TILE.FAKE_EXIT) {
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+                ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(x + 4, y + 4, tileSize - 8, tileSize - 8);
+
+                ctx.fillStyle = '#6ee7b7';
+                ctx.font = `bold ${Math.max(9, Math.floor(tileSize * 0.22))}px Inter, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('EXIT', x + tileSize / 2, y + tileSize / 2);
+              }
+
+              // Pintu keluar asli (ditandai samar dengan angka 13 / pintu tua)
+              if (tile === TILE.REAL_EXIT) {
+                ctx.fillStyle = 'rgba(220, 38, 38, 0.22)';
+                ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(x + 4, y + 4, tileSize - 8, tileSize - 8);
+
+                ctx.fillStyle = '#fca5a5';
+                ctx.font = `bold ${Math.max(9, Math.floor(tileSize * 0.24))}px Cinzel, serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('P-13', x + tileSize / 2, y + tileSize / 2);
+              }
+            }
+          }
+        }
+
+        // 2. Gambar penanda petunjuk/coretan di lantai
+        state.clues.forEach((clue) => {
+          const cx = offsetX + (clue.gx + 0.5) * tileSize;
+          const cy = offsetY + (clue.gy + 0.5) * tileSize;
+          ctx.fillStyle = clue.isFakeClue ? 'rgba(248, 113, 113, 0.55)' : 'rgba(226, 232, 240, 0.55)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, Math.max(3, tileSize * 0.08), 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 3. Gambar bayangan penipu
+        state.decoyShadows.forEach((d) => {
+          const sx = offsetX + d.x * tileSize;
+          const sy = offsetY + d.y * tileSize;
+          const alpha = Math.max(0, (d.timer / d.maxTimer) * 0.55);
+          ctx.fillStyle = `rgba(161, 161, 170, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, tileSize * 0.26, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 4. Gambar entitas patroli (stalker)
+        const stX = offsetX + state.stalker.x * tileSize;
+        const stY = offsetY + state.stalker.y * tileSize;
+        ctx.fillStyle = state.stalker.alertTimer > 0 ? '#dc2626' : '#7f1d1d';
+        ctx.beginPath();
+        ctx.arc(stX, stY, tileSize * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mata merah menyala pada entitas
+        ctx.fillStyle = '#fecaca';
+        ctx.beginPath();
+        ctx.arc(stX - tileSize * 0.08, stY - tileSize * 0.04, tileSize * 0.05, 0, Math.PI * 2);
+        ctx.arc(stX + tileSize * 0.08, stY - tileSize * 0.04, tileSize * 0.05, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 5. Gambar pemain
+        const plX = offsetX + state.player.x * tileSize;
+        const plY = offsetY + state.player.y * tileSize;
+        ctx.fillStyle = state.player.sneaking ? '#34d399' : '#f4f4f5';
+        ctx.beginPath();
+        ctx.arc(plX, plY, tileSize * state.player.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 6. Layer kegelapan & vision cone senter
+        const darknessCanvas = document.createElement('canvas');
+        darknessCanvas.width = width;
+        darknessCanvas.height = height;
+        const dCtx = darknessCanvas.getContext('2d');
+
+        // Tingkat kegelapan sekitar (berkedip saat lampu gedung tidak stabil)
+        const baseDarkAlpha = state.isLightFlickering
+          ? 0.58 + Math.sin(state.time * 45) * 0.16
+          : 0.91;
+
+        dCtx.fillStyle = `rgba(4, 4, 7, ${Math.min(0.97, Math.max(0.35, baseDarkAlpha))})`;
+        dCtx.fillRect(0, 0, width, height);
+
+        // Potong area cahaya sekitar pemain & kerucut senter
+        dCtx.globalCompositeOperation = 'destination-out';
+
+        // Cahaya redup jarak dekat di sekitar pemain
+        const ambientRadius = tileSize * (state.player.sneaking ? 1.15 : 1.55);
+        const ambGrad = dCtx.createRadialGradient(plX, plY, 2, plX, plY, ambientRadius);
+        ambGrad.addColorStop(0, 'rgba(0,0,0,0.85)');
+        ambGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        dCtx.fillStyle = ambGrad;
+        dCtx.beginPath();
+        dCtx.arc(plX, plY, ambientRadius, 0, Math.PI * 2);
+        dCtx.fill();
+
+        // Kerucut cahaya senter (vision cone) jika senter menyala & baterai ada
+        if (state.player.flashlightOn && state.player.battery > 0) {
+          const beamLength = tileSize * 5.6;
+          const halfSpread = 0.44; // ~25 derajat ke tiap sisi
+          const flickerFactor = state.isLightFlickering ? (0.65 + Math.random() * 0.35) : 1;
+
+          const beamGrad = dCtx.createRadialGradient(
+            plX,
+            plY,
+            tileSize * 0.2,
+            plX,
+            plY,
+            beamLength * flickerFactor
+          );
+          beamGrad.addColorStop(0, 'rgba(0,0,0,1)');
+          beamGrad.addColorStop(0.75, 'rgba(0,0,0,0.82)');
+          beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
+
+          dCtx.fillStyle = beamGrad;
+          dCtx.beginPath();
+          dCtx.moveTo(plX, plY);
+          dCtx.arc(
+            plX,
+            plY,
+            beamLength * flickerFactor,
+            state.player.angle - halfSpread,
+            state.player.angle + halfSpread
+          );
+          dCtx.closePath();
+          dCtx.fill();
+        }
+
+        dCtx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(darknessCanvas, 0, 0);
+
+        // 7. Tampilkan teks petunjuk bila pemain berada dekat petunjuk di lantai
+        state.clues.forEach((clue) => {
+          const dist = Math.hypot(state.player.x - (clue.gx + 0.5), state.player.y - (clue.gy + 0.5));
+          if (dist < 1.35) {
+            const px = offsetX + (clue.gx + 0.5) * tileSize;
+            const py = offsetY + clue.gy * tileSize - 10;
+            ctx.font = '600 12px Inter, sans-serif';
+            const textW = ctx.measureText(clue.text).width;
+            const boxW = Math.min(width - 24, textW + 24);
+            const boxX = Math.max(12, Math.min(width - 12 - boxW, px - boxW / 2));
+            const boxY = Math.max(12, py - 24);
+
+            ctx.fillStyle = 'rgba(9, 9, 11, 0.92)';
+            ctx.fillRect(boxX, boxY, boxW, 26);
+            ctx.strokeStyle = clue.isFakeClue ? 'rgba(248, 113, 113, 0.7)' : 'rgba(251, 191, 36, 0.7)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(boxX, boxY, boxW, 26);
+
+            ctx.fillStyle = clue.isFakeClue ? '#fca5a5' : '#fde68a';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(clue.text, boxX + boxW / 2, boxY + 13, boxW - 12);
+          }
+        });
+      }
+
+      // =========================================================================
+      // 8. LOOP UTAMA & EVENT LISTENER INPUT
+      // =========================================================================
+      let lastTimestamp = 0;
+      function gameLoop(timestamp) {
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+        lastTimestamp = timestamp;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      function toggleFlashlightOrInteract() {
+        if (!state.running || state.gameOver) return;
+        audio.init();
+        if (state.player.battery <= 0) {
+          state.player.flashlightOn = false;
+          showToast('Baterai senter sudah habis.', 'danger', 1600);
+          return;
+        }
+        state.player.flashlightOn = !state.player.flashlightOn;
+        audio.playClick();
+      }
+
+      function startNewSession(fullReset = false) {
+        audio.init();
+        audio.playClick();
+        if (fullReset) {
+          state.loopCount = 1;
+          state.floorNumber = 1;
+          state.player.battery = 100;
+        } else {
+          state.loopCount += 1;
+        }
+        state.gameOver = false;
+        state.running = true;
+        startModal.classList.add('hidden');
+        endModal.classList.add('hidden');
+        generateFloor(false);
+      }
+
+      // Keyboard events
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (code === 'KeyW' || code === 'ArrowUp') {
+          state.keys.up = true;
+          e.preventDefault();
+        } else if (code === 'KeyS' || code === 'ArrowDown') {
+          state.keys.down = true;
+          e.preventDefault();
+        } else if (code === 'KeyA' || code === 'ArrowLeft') {
+          state.keys.left = true;
+          e.preventDefault();
+        } else if (code === 'KeyD' || code === 'ArrowRight') {
+          state.keys.right = true;
+          e.preventDefault();
+        } else if (code === 'ShiftLeft' || code === 'ShiftRight') {
+          state.keys.sneak = true;
+        } else if (code === 'KeyF' || code === 'Space') {
+          e.preventDefault();
+          toggleFlashlightOrInteract();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const code = e.code;
+        if (code === 'KeyW' || code === 'ArrowUp') state.keys.up = false;
+        else if (code === 'KeyS' || code === 'ArrowDown') state.keys.down = false;
+        else if (code === 'KeyA' || code === 'ArrowLeft') state.keys.left = false;
+        else if (code === 'KeyD' || code === 'ArrowRight') state.keys.right = false;
+        else if (code === 'ShiftLeft' || code === 'ShiftRight') state.keys.sneak = false;
+      });
+
+      // Mouse / Pointer events pada canvas
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        state.mouse.x = e.clientX - rect.left;
+        state.mouse.y = e.clientY - rect.top;
+        state.mouse.hasMoved = true;
+      });
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 0) {
+          const rect = canvas.getBoundingClientRect();
+          state.mouse.x = e.clientX - rect.left;
+          state.mouse.y = e.clientY - rect.top;
+          state.mouse.hasMoved = true;
+          toggleFlashlightOrInteract();
+        }
+      });
+
+      // Touch controls mobile
+      touchDirButtons.forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const setDir = (val) => {
+          state.touchDir[dir] = val;
+        };
+        btn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          audio.init();
+          setDir(true);
+        }, { passive: false });
+        btn.addEventListener('touchend', (e) => {
+          e.preventDefault();
+          setDir(false);
+        }, { passive: false });
+        btn.addEventListener('touchcancel', () => setDir(false));
+      });
+
+      btnMobileSneak.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        state.keys.sneak = !state.keys.sneak;
+        btnMobileSneak.classList.toggle('bg-emerald-900/80', state.keys.sneak);
+      }, { passive: false });
+
+      btnMobileInteract.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        toggleFlashlightOrInteract();
+      }, { passive: false });
+
+      // Tombol UI & Modal
+      btnStartGame.addEventListener('click', () => startNewSession(true));
+      btnRetryLoop.addEventListener('click', () => startNewSession(false));
+      btnFullReset.addEventListener('click', () => startNewSession(true));
+      btnRestartTop.addEventListener('click', () => startNewSession(true));
+      btnAudioToggle.addEventListener('click', () => audio.toggle());
+      window.addEventListener('resize', resizeCanvas);
+
+      // Inisialisasi awal
+      resizeCanvas();
+      generateFloor(false);
+      state.running = false;
+      requestAnimationFrame(gameLoop);
+    })();
+  </script>
+</body>
+</html>
